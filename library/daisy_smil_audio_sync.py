@@ -27,26 +27,14 @@ class DaisySMILAudioSync:
 
         return f"{int(hours)}:{int(minutes):02d}:{seconds:06.3f}"
 
-    def sync(self, smil_file: Path, sync_data: Dict[str, Tuple[str, str]]):
-        """
-        Parses a .smil file, injects <audio> elements, and updates the
-        dtb:totalElapsedTime metadata based on sync_data.
-
-        Args:
-            smil_file: The path to the .smil file to modify.
-            sync_data: A dictionary mapping a mark name to a tuple of (audio_file, timestamp).
-        """
+    def sync(self, smil_id_prefix: str, smil_file: Path, sync_data: Dict[str, Tuple[str, str]]):
         if not smil_file.exists():
             print(f"Error: SMIL file not found at {smil_file}")
             return
 
         parser = etree.XMLParser(remove_blank_text=True, recover=True)
-        try:
-            tree = etree.parse(str(smil_file), parser)
-        except etree.XMLSyntaxError as e:
-            print(f"Error parsing {smil_file}: {e}")
-            return
 
+        tree = etree.parse(str(smil_file), parser)
         root = tree.getroot()
         ns = {'smil': 'http://www.w3.org/2001/SMIL20/'}
 
@@ -55,7 +43,7 @@ class DaisySMILAudioSync:
         for mark, (audio_file, time_val) in sync_data.items():
             parts = mark.split('-')
             # Check for segment marks like 'start-0-123'
-            if len(parts) == 3 and (parts[0] == 'start' or parts[0] == 'end') and parts[2].isdigit():
+            if len(parts) == 3 and parts[0] == 'start' and parts[2].isdigit():
                 chunk_id, index_str = parts[1], parts[2]
                 if chunk_id not in parsed_chunks:
                     parsed_chunks[chunk_id] = []
