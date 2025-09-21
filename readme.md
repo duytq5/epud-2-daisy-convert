@@ -93,7 +93,9 @@ Các file audiobook DAISY được tạo sẽ được lưu trong thư mục `re
 ```
 project/
 ├── epubs/              # Thư mục chứa file EPUB đầu vào
+├── books/              # Thư mục tạm chứa kết quả từ Daisy Pipeline 2 
 ├── result/             # Thư mục chứa kết quả audiobook
+├── libary/             # Thư mục chứa các lớp cần thiết cho chương trình
 ├── .env.example        # File mẫu cấu hình môi trường
 ├── .env                # File cấu hình môi trường (tạo từ .env.example)
 ├── docker-compose.yml  # Cấu hình Docker Compose
