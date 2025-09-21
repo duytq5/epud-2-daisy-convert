@@ -16,26 +16,23 @@ class BookConverter:
         self.audio_sync = DaisySMILAudioSync()
         self.opf_updater = DaisyOPFUpdater()
 
-    def prepare_ssml(self, data: dict[str, list[Tuple[str, str]]]):
+    def prepare_ssml(self, data: list[Tuple[str, str]]):
         res = []
         input = ""
-        for smil_id_prefix, id_text_list in data.items():
-            id_text_list = sorted(id_text_list)
-            chunk_id = 0
-
-            for id, text in id_text_list:
-                start_mark = f'<mark name="start-{chunk_id}-{id}"/>'
-                input += start_mark + text
-                if len(input) > 1000:
-                    end_mark = f'<mark name="end-{chunk_id}"/>'
-                    input += end_mark
-                    res.append((smil_id_prefix, "<speak>" + input + "</speak>"))
-                    input = ""
-                    chunk_id += 1
-            if input:
+        chunk_id = 0
+        for id, text in data:
+            start_mark = f'<mark name="start-{chunk_id}-{id}"/>'
+            input += start_mark + text
+            if len(input) > 1000:
                 end_mark = f'<mark name="end-{chunk_id}"/>'
                 input += end_mark
-                res.append((smil_id_prefix, "<speak>" + input + "</speak>"))
+                res.append("<speak>" + input + "</speak>")
+                input = ""
+                chunk_id += 1
+        if input:
+            end_mark = f'<mark name="end-{chunk_id}"/>'
+            input += end_mark
+            res.append("<speak>" + input + "</speak>")
         return res
 
     def process(self, book_folder: Path):
@@ -45,21 +42,20 @@ class BookConverter:
         if not resultFolder.is_dir():
             shutil.copytree(book_folder, resultFolder)
         # Map siml to list of siml id to text
-        # Group by file and then by smil_id_prefix
-        # dict[str, dict[list[tuple(str, str)]]]
-        smil_map: dict[int, dict[str, list[Tuple[str, str]]]] = defaultdict(dict)
-        for smil_id_prefix, order, siml_string, text in data[:3000]:
-            # print(f"{smil_id_prefix}{order}: {text[:100]} : {siml_string}")
+        # dict[str, list[tuple(str, str)]]
+        smil_map = defaultdict(list)
+        for siml_string, text in data:
             smil_file, smil_id = siml_string.split("#")
             file_index = int(smil_file.split(".")[0].removeprefix("mo"))
-            if smil_id_prefix in smil_map[file_index]:
-                smil_map[file_index][smil_id_prefix].append((order, text))
-            else:
-                smil_map[file_index][smil_id_prefix] = [(order, text)]
+            if not smil_id.startswith("sforsmil"):
+                continue
+            _, order = smil_id.split("-")
+            smil_map[file_index].append((int(order), text))
 
         for key in sorted(list(smil_map.keys())):
-            text_inputs = self.prepare_ssml(smil_map[key])
-            for i, (smil_id_prefix, text_input) in enumerate(text_inputs):
+            input = sorted(smil_map[key])
+            text_inputs = self.prepare_ssml(input)
+            for i, text_input in enumerate(text_inputs):
                 file_name = f"mo{key}_{i}.mp3"
                 output_file = resultFolder.joinpath(file_name)
                 if output_file.exists():
@@ -72,16 +68,11 @@ class BookConverter:
                     output_file=output_file
                 )
                 timepoint_map = result.get("timepoints")
-
-                print("Debug", file_name)
-                print(text_input)
-                print(len(text_input))
-                print(timepoint_map)
                 mark_map = {}
                 for tp_map in timepoint_map:
                     mark_name = tp_map["mark_name"]
                     time_seconds = tp_map["time_seconds"]
                     mark_map[mark_name] = (file_name, time_seconds)
-                self.audio_sync.sync(smil_id_prefix, smil_file, mark_map)
+                self.audio_sync.sync(smil_file, mark_map)
             # Do update book.opf file for every .smil file
             self.opf_updater.fix_opf(resultFolder.joinpath("book.opf"))

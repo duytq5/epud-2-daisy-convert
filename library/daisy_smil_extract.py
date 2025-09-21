@@ -31,21 +31,8 @@ class DaisySMILExtract:
             node = q.pop()
             attributes = node.attrib
             if "smilref" in attributes:
-                smil_ref = attributes["smilref"]
                 text = etree.tostring(node, method='text', encoding='unicode').strip()
-                smil_file, smil_id = smil_ref.split("#")
-                n = len(smil_id)
-                i = n - 1
-                index = ""
-                while i >= 0:
-                    if smil_id[i].isdigit():
-                        index = smil_id[i] + index
-                        i -=1
-                    else:
-                        break
-                index = int(index)
-                prefix_id = smil_id[:i + 1]
-                data_to_tts.append((prefix_id, index, smil_ref, text))
+                data_to_tts.append((attributes["smilref"], text))
             for child in node:
                 q.append(child)
         return sorted(data_to_tts)
