@@ -8,16 +8,5 @@ services:
       - "8181:8181"
     volumes:
       - "pipeline-data:/opt/daisy-pipeline2/data"
-
-  webui:
-    image: daisyorg/pipeline-webui
-    environment:
-      DAISY_PIPELINE2_URL: http://pipeline:8181/ws
-    ports:
-      - "9000:9000"
-    volumes:
-      - "webui-data:/opt/daisy-pipeline2-webui/data"
-
 volumes:
   pipeline-data:
-  webui-data:
